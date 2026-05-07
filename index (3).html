@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Mario Kart JS</title>
+    <style>
+        body { margin: 0; background: #222; display: flex; flex-direction: column; align-items: center; color: white; font-family: sans-serif; }
+        canvas { border: 5px solid #fff; background: #33a02c; margin-top: 20px; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .instrucoes { margin-top: 10px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <h2>Mini Mario Kart JS</h2>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <div class="instrucoes">
+        <p>Use as <b>Setas do Teclado</b> para dirigir!</p>
+    </div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Configurações do Kart
+const kart = {
+    x: 400,
+    y: 500,
+    width: 20,
+    height: 30,
+    angle: -Math.PI / 2,
+    speed: 0,
+    acceleration: 0.2,
+    friction: 0.95,
+    rotationSpeed: 0.05,
+    maxSpeed: 7,
+    color: "#e74c3c" // Vermelho Mario
+};
+
+// Controle de teclas
+const keys = {};
+window.addEventListener('keydown', e => keys[e.code] = true);
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+// Desenho da Pista (Simples circuito oval)
+function drawTrack() {
+    ctx.fillStyle = "#555"; // Asfalto
+    ctx.beginPath();
+    ctx.ellipse(400, 300, 350, 250, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#33a02c"; // Grama interna
+    ctx.beginPath();
+    ctx.ellipse(400, 300, 200, 130, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Linha de chegada
+    ctx.fillStyle = "white";
+    ctx.fillRect(380, 430, 40, 120);
+}
+
+function update() {
+    // Aceleração e Freio
+    if (keys['ArrowUp']) kart.speed += kart.acceleration;
+    if (keys['ArrowDown']) kart.speed -= kart.acceleration;
+
+    // Atrito natural
+    kart.speed *= kart.friction;
+
+    // Rotação (Só vira se estiver em movimento)
+    if (Math.abs(kart.speed) > 0.2) {
+        const direction = kart.speed > 0 ? 1 : -1;
+        if (keys['ArrowLeft']) kart.angle -= kart.rotationSpeed * direction;
+        if (keys['ArrowRight']) kart.angle += kart.rotationSpeed * direction;
+    }
+
+    // Limitar velocidade máxima
+    if (kart.speed > kart.maxSpeed) kart.speed = kart.maxSpeed;
+    if (kart.speed < -kart.maxSpeed / 2) kart.speed = -kart.maxSpeed / 2;
+
+    // Atualizar posição baseada no ângulo
+    kart.x += Math.cos(kart.angle) * kart.speed;
+    kart.y += Math.sin(kart.angle) * kart.speed;
+
+    // Colisões simples com as bordas da tela
+    if (kart.x < 0) kart.x = canvas.width;
+    if (kart.x > canvas.width) kart.x = 0;
+    if (kart.y < 0) kart.y = canvas.height;
+    if (kart.y > canvas.height) kart.y = 0;
+}
+
+function drawKart() {
+    ctx.save();
+    ctx.translate(kart.x, kart.y);
+    ctx.rotate(kart.angle);
+    
+    // Corpo do Kart
+    ctx.fillStyle = kart.color;
+    ctx.fillRect(-kart.height/2, -kart.width/2, kart.height, kart.width);
+    
+    // Cabeça do Piloto (Círculo branco)
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Detalhe frontal
+    ctx.fillStyle = "black";
+    ctx.fillRect(8, -5, 5, 10);
+    
+    ctx.restore();
+}
+
+function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    drawTrack();
+    update();
+    drawKart();
+    
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
+
+
